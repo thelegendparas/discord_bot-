@@ -85,6 +85,15 @@ Slash commands support staged rollout so you can test functionality in selected 
 - `/show_balance` is slash-only and reads from `economy`.
 - `/show_balance` without a target shows caller balance.
 - `/show_balance` with a target requires caller privilege level `>= 5`.
+- `/show_balance` also shows the target's rank among non-bot members of the current guild, computed from `economy` filtered to current guild member IDs. In DMs the rank field is omitted.
+- `/leaderboard` is slash-only, guild-only, and reads from `economy` filtered to non-bot guild members who have an `economy` row.
+- `/leaderboard` results are paginated at 10 entries per page via a `discord.ui.View`; only the invoking user can navigate, and buttons disable on timeout (120s).
+
+### Privileged intents
+
+- The bot requires the Discord **Server Members Intent** (enabled on `discord.Intents` as `intents.members = True` in [bot.py](bot.py)).
+- Must also be toggled on in the Discord Developer Portal under the bot's settings.
+- This intent is required so `interaction.guild.members` returns the full roster for `/leaderboard` and for the guild-scoped rank shown by `/show_balance`; without it, only cached members are visible.
 
 ## Database Schema
 

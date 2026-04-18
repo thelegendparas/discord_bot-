@@ -12,6 +12,7 @@ load_dotenv(".env.commands")
 
 intents = discord.Intents.default()
 intents.message_content = True
+intents.members = True
 
 bot = commands.Bot(command_prefix="!", intents=intents)
 command_release_config = CommandReleaseConfig.from_env()

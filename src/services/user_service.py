@@ -36,6 +36,65 @@ def get_user_coins(user_id: int) -> int:
         conn.close()
 
 
+def get_guild_leaderboard(user_ids: list[int]) -> list[tuple[int, int]]:
+    if not user_ids:
+        return []
+    conn = get_db_connection()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT user_id, coins
+                    FROM economy
+                    WHERE user_id = ANY(%s)
+                    ORDER BY coins DESC, user_id ASC;
+                    """,
+                    (list(user_ids),),
+                )
+                rows = cur.fetchall()
+                return [(int(row[0]), int(row[1])) for row in rows]
+    finally:
+        conn.close()
+
+
+def get_user_guild_rank(
+    user_id: int, user_ids: list[int]
+) -> tuple[int | None, int, int]:
+    if not user_ids:
+        return (None, 0, 0)
+    conn = get_db_connection()
+    try:
+        with conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    WITH ranked AS (
+                        SELECT user_id, coins,
+                               RANK() OVER (ORDER BY coins DESC) AS rnk
+                        FROM economy
+                        WHERE user_id = ANY(%s)
+                    )
+                    SELECT
+                        (SELECT rnk FROM ranked WHERE user_id = %s),
+                        (SELECT COUNT(*) FROM ranked),
+                        COALESCE((SELECT coins FROM ranked WHERE user_id = %s), 0);
+                    """,
+                    (list(user_ids), user_id, user_id),
+                )
+                row = cur.fetchone()
+                if row is None:
+                    return (None, 0, 0)
+                rnk, total, coins = row
+                return (
+                    int(rnk) if rnk is not None else None,
+                    int(total or 0),
+                    int(coins or 0),
+                )
+    finally:
+        conn.close()
+
+
 def upsert_user_privilege_level(
     user_id: int,
     username: str,
